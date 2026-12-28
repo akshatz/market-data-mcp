@@ -1,0 +1,147 @@
+# Market Data MCP
+
+Stock quotes, price history, news and a rule-based buy/sell/hold signal, available as an MCP server and as a small web UI. Data comes from Yahoo Finance through `yfinance`.
+
+> Not investment advice. Data may be delayed.
+
+## Requirements
+
+- Python 3.10 or later
+- Node.js 20.19+ or 22.12+ (web UI only)
+
+## Setup
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Web UI
+
+First create `.env` in the project root (it is ignored by git). Use a long password of letters and numbers:
+
+```
+POSTGRES_PASSWORD=change-me
+DATABASE_URL=postgresql://market:change-me@127.0.0.1:5440/market
+```
+
+Then run the API and the UI in two terminals, both starting from the project root.
+
+```bash
+# Terminal 1: database and API
+docker compose up -d db
+source .venv/bin/activate
+uvicorn api:app --port 8000 --env-file .env
+```
+
+```bash
+# Terminal 2: UI
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:5173 and create an account.
+
+### What it shows
+
+- Stock search by name or symbol on the chosen exchange
+- Company name, latest closing price and date
+- The BUY, SELL or HOLD signal with its reasons and the 50-day closing high and low
+- A closing price graph for `5d`, `1mo`, `3mo`, `6mo`, `1y` or `5y`; hover or tap it to see that day's close, high and low
+- Recent news links under References
+
+### Accounts
+
+Stock data in the web UI needs a login. Accounts are kept in the `users` table of a Postgres database (`DATABASE_URL`): username, email, password hash (scrypt), last login time and last logout time, in UTC. A login lasts 7 days, and each account has one active session. There is no password reset or email verification. Set `COOKIE_SECURE=1` when serving over HTTPS. The MCP server does not use these accounts.
+
+## MCP server
+
+Over stdio, for clients such as Claude Desktop (use absolute paths):
+
+```json
+{
+  "mcpServers": {
+    "market-data": {
+      "command": "/path/to/market-data-mcp/.venv/bin/python",
+      "args": ["/path/to/market-data-mcp/server.py"]
+    }
+  }
+}
+```
+
+Over streamable HTTP, served at `http://localhost:8001/mcp`:
+
+```bash
+PORT=8001 python server.py --http
+```
+
+The port is set to 8001 here so it can run alongside the web API.
+
+### Tools
+
+| Tool | Returns |
+|---|---|
+| `search_stocks` | Stocks matching a name or symbol |
+| `get_quote` | Company name, latest daily close and volume |
+| `get_price_history` | Daily close, high and low for `5d`, `1mo`, `3mo`, `6mo`, `1y` or `5y` |
+| `get_company_news` | Recent headlines and links |
+| `get_recommendation` | BUY, SELL or HOLD with reasons |
+
+Indices: `NIFTY`, `BANKNIFTY`, `SENSEX`, `SP500`, `NASDAQ`, `DOW`, or any Yahoo symbol starting with `^`. The exchange is ignored for them.
+
+Supported exchanges: NSE (default), BSE, NYSE, NASDAQ, DOWJONES, LSE, TOKYO, HONGKONG, SHANGHAI, SHENZHEN, TORONTO, AUSTRALIA, XETRA, PARIS and SINGAPORE. `DOWJONES` is the Dow Jones Industrial Average index rather than an exchange; choosing it shows the index.
+
+## How the signal works
+
+| Check | +1 | −1 |
+|---|---|---|
+| Price compared with its 50-day average | above | below |
+| 20-day average compared with 50-day average | above | below |
+| 14-day RSI | under 30 | over 70 |
+
+A total of 2 or more is **BUY**, −2 or less is **SELL**, and anything else is **HOLD**. It needs at least 50 days of prices. It uses past prices only, ignores news and fundamentals, and has not been backtested.
+
+## In laptop-ai-backend
+
+`laptop-ai-backend` can run this server as its `market-data` service, built from this repository with `Dockerfile`. It listens on `http://localhost:8013/mcp` (`http://market-data:8000/mcp` inside the stack) and needs `MARKET_DATA_API_KEY` in that project's `.env`.
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `8000` | Port for `server.py --http` |
+| `MCP_API_KEY` | unset | If set, HTTP MCP requests need `Authorization: Bearer <key>` |
+| `RATE_LIMIT` | `60` | Requests per minute per IP; the total limit is five times this |
+| `DATABASE_URL` | none, required by the web API | Postgres connection for accounts; Docker Compose sets its own for the `web` service |
+| `POSTGRES_PASSWORD` | none, required by Docker Compose | Password for the Compose database |
+| `COOKIE_SECURE` | unset | Set to `1` to send the login cookie over HTTPS only |
+| `TRUST_PROXY` | unset | Set to `1` to read the client IP from `X-Forwarded-For`, only behind a trusted proxy |
+
+## Docker
+
+Web UI, API and Postgres, at http://localhost:8080 (needs `.env`, see above):
+
+```bash
+docker compose up -d --build
+```
+
+The `pgdata` volume keeps the accounts between runs. To look at them:
+
+```bash
+docker compose exec db psql -U market -c "SELECT username, email, login_time, logout_time FROM users"
+```
+
+`Dockerfile` builds the HTTP MCP server only:
+
+```bash
+docker build -t market-data-mcp .
+docker run -p 8000:8000 -e MCP_API_KEY=your-secret market-data-mcp
+```
+
+Without `MCP_API_KEY` the HTTP server accepts unauthenticated requests, so set it before exposing the server to a network.
+
+## License
+
+[MIT](LICENSE). The MIT license covers this code only. Market data comes from Yahoo Finance through `yfinance` and is subject to Yahoo's terms.
