@@ -191,8 +191,8 @@ def get_recommendation(symbol: str, exchange: str = "NSE") -> dict:
         name = _company_name(ticker)
         label = f"{name} ({ticker})" if name else ticker
         recent = closes[-50:]
-        signal["text"] = (f"{label}: 50-day closing high {max(recent):.2f}, "
-                          f"low {min(recent):.2f}. {signal['text']}")
+        signal["text"] = (f"{label}: 50-day closing range {min(recent):.2f} to {max(recent):.2f}. "
+                          f"{signal['text']}")
         return signal
     return _cached(("recommendation", ticker), fetch)
 
