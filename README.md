@@ -84,7 +84,7 @@ The port is set to 8001 here so it can run alongside the web API.
 | Tool | Returns |
 |---|---|
 | `search_stocks` | Stocks matching a name or symbol |
-| `get_quote` | Latest daily close and volume |
+| `get_quote` | Company name, latest daily close and volume |
 | `get_price_history` | Daily close, high and low for `5d`, `1mo`, `3mo`, `6mo`, `1y` or `5y` |
 | `get_company_news` | Recent headlines and links |
 | `get_recommendation` | BUY, SELL or HOLD with reasons |

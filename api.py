@@ -1,4 +1,4 @@
-"""HTTP API for the web UI. Run: uvicorn api:app --port 8000"""
+"""HTTP API for the web UI. Run: uvicorn api:app --port 8000 --env-file .env"""
 import os
 
 from fastapi import Depends, FastAPI, HTTPException
