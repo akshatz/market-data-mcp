@@ -91,7 +91,7 @@ The port is set to 8001 here so it can run alongside the web API.
 
 Indices: `NIFTY`, `BANKNIFTY`, `SENSEX`, `SP500`, `NASDAQ`, `DOW`, or any Yahoo symbol starting with `^`. The exchange is ignored for them.
 
-Supported exchanges: NSE (default), BSE, US, LSE, TOKYO, HONGKONG, SHANGHAI, SHENZHEN, TORONTO, AUSTRALIA, XETRA, PARIS and SINGAPORE.
+Supported exchanges: NSE (default), BSE, NYSE, NASDAQ, DOWJONES, LSE, TOKYO, HONGKONG, SHANGHAI, SHENZHEN, TORONTO, AUSTRALIA, XETRA, PARIS and SINGAPORE. `DOWJONES` is the Dow Jones Industrial Average index rather than an exchange; choosing it shows the index.
 
 ## How the signal works
 

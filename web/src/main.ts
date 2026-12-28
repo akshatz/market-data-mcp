@@ -156,6 +156,10 @@ exchange.onchange = () => {
   selected = search.value = "";
   matches.replaceChildren();
   clear();
+  if (exchange.value === "DOWJONES") {
+    selected = search.value = "^DJI"; // one index, so show it straight away
+    load();
+  }
 };
 
 const form = $<HTMLFormElement>("auth");
