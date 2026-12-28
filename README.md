@@ -44,6 +44,14 @@ npm run dev
 
 Open http://localhost:5173 and create an account.
 
+### What it shows
+
+- Stock search by name or symbol on the chosen exchange
+- Company name, latest closing price and date
+- The BUY, SELL or HOLD signal with its reasons and the 50-day closing high and low
+- A closing price graph for `5d`, `1mo`, `3mo`, `6mo`, `1y` or `5y`; hover or tap it to see that day's close, high and low
+- Recent news links under References
+
 ### Accounts
 
 Stock data in the web UI needs a login. Accounts are kept in the `users` table of a Postgres database (`DATABASE_URL`): username, email, password hash (scrypt), last login time and last logout time, in UTC. A login lasts 7 days, and each account has one active session. There is no password reset or email verification. Set `COOKIE_SECURE=1` when serving over HTTPS. The MCP server does not use these accounts.
@@ -106,6 +114,9 @@ A total of 2 or more is **BUY**, −2 or less is **SELL**, and anything else is 
 | `PORT` | `8000` | Port for `server.py --http` |
 | `MCP_API_KEY` | unset | If set, HTTP MCP requests need `Authorization: Bearer <key>` |
 | `RATE_LIMIT` | `60` | Requests per minute per IP; the total limit is five times this |
+| `DATABASE_URL` | none, required by the web API | Postgres connection for accounts; Docker Compose sets its own for the `web` service |
+| `POSTGRES_PASSWORD` | none, required by Docker Compose | Password for the Compose database |
+| `COOKIE_SECURE` | unset | Set to `1` to send the login cookie over HTTPS only |
 | `TRUST_PROXY` | unset | Set to `1` to read the client IP from `X-Forwarded-For`, only behind a trusted proxy |
 
 ## Docker
