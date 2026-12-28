@@ -130,3 +130,7 @@ docker run -p 8000:8000 -e MCP_API_KEY=your-secret market-data-mcp
 ```
 
 Without `MCP_API_KEY` the HTTP server accepts unauthenticated requests, so set it before exposing the server to a network.
+
+## License
+
+[MIT](LICENSE). The MIT license covers this code only. Market data comes from Yahoo Finance through `yfinance` and is subject to Yahoo's terms.
