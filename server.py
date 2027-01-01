@@ -21,6 +21,12 @@ SUFFIXES = {
 }
 _cache: dict = {}
 TTL = 60  # seconds
+# Where prices come from. Only yfinance (no key) is built in; another provider needs its own code
+# here, reading MARKET_DATA_PROVIDER_KEY.
+PROVIDERS = ("yfinance",)
+PROVIDER = os.getenv("MARKET_DATA_PROVIDER") or "yfinance"
+if PROVIDER not in PROVIDERS:
+    sys.exit(f"MARKET_DATA_PROVIDER={PROVIDER} is not supported; use one of: {', '.join(PROVIDERS)}")
 
 # Indices use Yahoo's "^" symbols, which take no exchange suffix.
 INDICES = {

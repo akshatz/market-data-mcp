@@ -115,6 +115,7 @@ A total of 2 or more is **BUY**, −2 or less is **SELL**, and anything else is 
 | `PORT` | `8000` | Port for `server.py --http` |
 | `MCP_API_KEY` | unset | If set, HTTP MCP requests need `Authorization: Bearer <key>` |
 | `RATE_LIMIT` | `60` | Requests per minute per IP; the total limit is five times this |
+| `MARKET_DATA_PROVIDER` | `yfinance` | Where prices come from; only `yfinance` is built in |
 | `DATABASE_URL` | none, required by the web API | Postgres connection for accounts; Docker Compose sets its own for the `web` service |
 | `POSTGRES_PASSWORD` | none, required by Docker Compose | Password for the Compose database |
 | `COOKIE_SECURE` | unset | Set to `1` to send the login cookie over HTTPS only |
