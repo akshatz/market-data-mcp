@@ -138,6 +138,7 @@ A total of 2 or more is **BUY**, −2 or less is **SELL**, and anything else is 
 |---|---|---|
 | `PORT` | `8000` | Port for `server.py --http` |
 | `MCP_API_KEY` | unset | HTTP MCP requests need `Authorization: Bearer <key>`. `server.py --http` refuses to start without it, unless `ALLOW_NO_AUTH=1` |
+| `APP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | unset | Web UI only. New accounts get an email with an activation link and a 6-digit code (valid 24 hours), and "Forgot password?" emails a reset code (valid 15 minutes). `APP_URL` is the address users open, used in the link. Without `SMTP_HOST` the emails are printed to the log |
 | `ALLOW_NO_AUTH` | unset | Set to `1` to run `--http` without `MCP_API_KEY` (not recommended) |
 | `HOST` | `127.0.0.1` | Address for `server.py --http`. The Docker image sets `0.0.0.0` |
 | `RATE_LIMIT` | `60` | Requests per minute per IP; the total limit is five times this |
