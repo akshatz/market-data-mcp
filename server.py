@@ -280,6 +280,8 @@ def http_app():
 
 if __name__ == "__main__":
     if "--http" in sys.argv:
-        uvicorn.run(http_app(), host="0.0.0.0", port=mcp.settings.port)
+        if not os.getenv("MCP_API_KEY") and os.getenv("ALLOW_NO_AUTH") != "1":
+            sys.exit("Set MCP_API_KEY (or ALLOW_NO_AUTH=1 to run without a key).")
+        uvicorn.run(http_app(), host=os.getenv("HOST", "127.0.0.1"), port=mcp.settings.port)
     else:
         mcp.run()  # stdio, for Claude Desktop
