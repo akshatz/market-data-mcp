@@ -1,10 +1,12 @@
 """Stock market data for several exchanges MCP server (not investment advice)."""
+import hashlib
 import hmac
 import os
 import sys
 import time
 from collections import deque
 
+import httpx
 import uvicorn
 import yfinance as yf
 from mcp.server.fastmcp import FastMCP
@@ -236,10 +238,17 @@ def _company_name(ticker: str) -> str:
 
 
 class Guard:
-    """Per-IP and total rate limits, plus an API key check when api_key is set."""
+    """Per-IP and total rate limits, plus auth when api_key or userinfo_url is set.
 
-    def __init__(self, app, api_key: str | None, per_minute: int, total_per_minute: int = 0):
+    A request passes with the static API key, or with an access token that Authentik
+    accepts at userinfo_url (e.g. https://auth.example.com/application/o/userinfo/).
+    """
+
+    def __init__(self, app, api_key: str | None, per_minute: int, total_per_minute: int = 0,
+                 userinfo_url: str | None = None):
         self.app, self.api_key, self.per_minute = app, api_key, per_minute
+        self.userinfo_url = userinfo_url
+        self.valid_tokens: dict[str, float] = {}  # sha256(token) -> time its cache entry expires
         self.total = total_per_minute or per_minute * 5
         self.trust_proxy = os.getenv("TRUST_PROXY") == "1"
         self.hits: dict[str, deque] = {}
@@ -267,28 +276,51 @@ class Guard:
         self.all_hits.append(now)
         return True
 
+    async def _authentik_ok(self, token: str) -> bool:
+        key = hashlib.sha256(token.encode()).hexdigest()
+        now = time.monotonic()
+        if self.valid_tokens.get(key, 0) > now:
+            return True
+        try:
+            async with httpx.AsyncClient(timeout=5) as client:
+                ok = (await client.get(self.userinfo_url, headers={"Authorization": f"Bearer {token}"})).status_code == 200
+        except httpx.HTTPError:
+            return False  # cannot reach Authentik: refuse rather than let anyone in
+        if ok:
+            if len(self.valid_tokens) > 1000:
+                self.valid_tokens = {k: t for k, t in self.valid_tokens.items() if t > now}
+            self.valid_tokens[key] = now + 60  # re-check with Authentik every minute
+        return ok
+
+    async def _authorized(self, scope) -> bool:
+        if not self.api_key and not self.userinfo_url:
+            return True
+        sent = dict(scope["headers"]).get(b"authorization", b"").decode("latin-1")
+        if self.api_key and hmac.compare_digest(sent, f"Bearer {self.api_key}"):
+            return True
+        return bool(self.userinfo_url and sent.startswith("Bearer ") and await self._authentik_ok(sent[7:]))
+
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         if not self._allowed(self._ip(scope)):
             response = PlainTextResponse("Too many requests", 429, headers={"Retry-After": "60"})
             return await response(scope, receive, send)
-        if self.api_key:
-            sent = dict(scope["headers"]).get(b"authorization", b"")
-            if not hmac.compare_digest(sent, f"Bearer {self.api_key}".encode()):
-                return await PlainTextResponse("Unauthorized", 401)(scope, receive, send)
+        if not await self._authorized(scope):
+            return await PlainTextResponse("Unauthorized", 401)(scope, receive, send)
         await self.app(scope, receive, send)
 
 
 def http_app():
     return Guard(mcp.streamable_http_app(), os.getenv("MCP_API_KEY"),
-                 int(os.getenv("RATE_LIMIT", "60")))
+                 int(os.getenv("RATE_LIMIT", "60")),
+                 userinfo_url=os.getenv("AUTHENTIK_USERINFO_URL"))
 
 
 if __name__ == "__main__":
     if "--http" in sys.argv:
-        if not os.getenv("MCP_API_KEY") and os.getenv("ALLOW_NO_AUTH") != "1":
-            sys.exit("Set MCP_API_KEY (or ALLOW_NO_AUTH=1 to run without a key).")
+        if not (os.getenv("MCP_API_KEY") or os.getenv("AUTHENTIK_USERINFO_URL")) and os.getenv("ALLOW_NO_AUTH") != "1":
+            sys.exit("Set MCP_API_KEY or AUTHENTIK_USERINFO_URL (or ALLOW_NO_AUTH=1 to run without auth).")
         uvicorn.run(http_app(), host=os.getenv("HOST", "127.0.0.1"), port=mcp.settings.port)
     else:
         mcp.run()  # stdio, for Claude Desktop
