@@ -49,7 +49,7 @@ Open http://localhost:5173 and create an account.
 - Stock search by name or symbol on the chosen exchange
 - Company name, latest closing price and date
 - The BUY, SELL or HOLD signal with its reasons and the 50-day closing high and low
-- A closing price graph for `5d`, `1mo`, `3mo`, `6mo`, `1y` or `5y`; hover or tap it to see that day's close, high and low
+- A closing price graph with a tab for each period: 1D (5-minute prices), 5D, 1M, 3M, 6M, YTD, 1Y and 5Y. Hover or tap it to see that point's close, high and low. The **All graphs** tab shows every period side by side, with its percent change
 - Recent news links under References
 
 ### Accounts
@@ -85,7 +85,7 @@ The port is set to 8001 here so it can run alongside the web API.
 |---|---|
 | `search_stocks` | Stocks matching a name or symbol |
 | `get_quote` | Company name, latest daily close and volume |
-| `get_price_history` | Daily close, high and low for `5d`, `1mo`, `3mo`, `6mo`, `1y` or `5y` |
+| `get_price_history` | Daily close, high and low for `5d`, `1mo`, `3mo`, `6mo`, `ytd`, `1y` or `5y` |
 | `get_intraday` | Close, high and low every 5 minutes over the latest trading day |
 | `get_company_news` | Recent headlines and links |
 | `get_recommendation` | BUY, SELL or HOLD with reasons |

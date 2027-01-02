@@ -99,10 +99,10 @@ def get_quote(symbol: str, exchange: str = "NSE") -> dict:
 
 @mcp.tool(title="Get price history", annotations=READ_ONLY)
 def get_price_history(symbol: str, period: str = "1mo", exchange: str = "NSE") -> list[dict]:
-    """Daily closing, high and low prices. period: 5d, 1mo, 3mo, 6mo, 1y or 5y. exchange: NSE, BSE, NYSE, NASDAQ, DOWJONES, LSE, TOKYO, HONGKONG, SHANGHAI, SHENZHEN, TORONTO, AUSTRALIA, XETRA, PARIS or SINGAPORE."""
+    """Daily closing, high and low prices. period: 5d, 1mo, 3mo, 6mo, ytd, 1y or 5y. exchange: NSE, BSE, NYSE, NASDAQ, DOWJONES, LSE, TOKYO, HONGKONG, SHANGHAI, SHENZHEN, TORONTO, AUSTRALIA, XETRA, PARIS or SINGAPORE."""
     ticker = _resolve(symbol, exchange)
-    if period not in {"5d", "1mo", "3mo", "6mo", "1y", "5y"}:
-        raise ValueError("period must be 5d, 1mo, 3mo, 6mo, 1y or 5y")
+    if period not in {"5d", "1mo", "3mo", "6mo", "ytd", "1y", "5y"}:
+        raise ValueError("period must be 5d, 1mo, 3mo, 6mo, ytd, 1y or 5y")
 
     def fetch():
         data = _history(ticker, period)

@@ -43,6 +43,11 @@ def history(symbol: str, period: str = "1mo", exchange: str = "NSE"):
     return run(server.get_price_history, symbol, period, exchange)
 
 
+@app.get("/api/intraday", dependencies=logged_in)
+def intraday(symbol: str, exchange: str = "NSE"):
+    return run(server.get_intraday, symbol, exchange)
+
+
 @app.get("/api/recommendation", dependencies=logged_in)
 def recommendation(symbol: str, exchange: str = "NSE"):
     return run(server.get_recommendation, symbol, exchange)
