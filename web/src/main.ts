@@ -246,8 +246,77 @@ let registering = false;
 
 function showLogin() {
   app.hidden = true;
+  otp.hidden = true;
   form.hidden = false;
 }
+
+// Second form: enter the emailed code to activate, or ask for and use a password-reset code.
+const otp = $<HTMLFormElement>("otp");
+const otpError = $<HTMLParagraphElement>("otp-error");
+const otpField = (name: string) => otp.elements.namedItem(name) as HTMLInputElement;
+type OtpMode = "activate" | "forgot" | "reset";
+let otpMode: OtpMode = "activate";
+
+function showOtp(mode: OtpMode, email = "") {
+  otpMode = mode;
+  form.hidden = true;
+  otp.hidden = false;
+  otpError.textContent = "";
+  if (email) otpField("email").value = email;
+  otpField("email").hidden = mode !== "forgot";
+  for (const name of ["code", "password"]) {
+    const field = otpField(name);
+    field.hidden = field.disabled = mode === "forgot" || (name === "password" && mode === "activate");
+    field.required = !field.disabled;
+  }
+  $<HTMLParagraphElement>("otp-intro").textContent = {
+    activate: `We emailed ${email} a link and a 6-digit code. Click the link, or enter the code here. Both work for 24 hours.`,
+    forgot: "Enter your email address and we will send you a code to reset your password.",
+    reset: `We emailed a code to ${email}. Enter it with a new password. It works for 15 minutes.`,
+  }[mode];
+  $<HTMLButtonElement>("otp-submit").textContent = { activate: "Activate", forgot: "Send code", reset: "Change password" }[mode];
+  $<HTMLButtonElement>("otp-resend").hidden = mode === "forgot";
+}
+
+function detailText(body: { detail?: unknown } | null) {
+  const d = body?.detail;
+  if (typeof d === "string") return d;
+  const msg = Array.isArray(d) ? (d[0] as { msg?: string } | undefined)?.msg : undefined;
+  return msg ? msg.replace(/^Value error, /, "") : "Check your details and try again.";
+}
+
+async function post(path: string, data: unknown) {
+  const res = await fetch(`/api/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  const body = await res.json().catch(() => null);
+  return { ok: res.ok, body, message: detailText(body) };
+}
+
+$<HTMLButtonElement>("forgot").onclick = () => showOtp("forgot", (form.elements.namedItem("email") as HTMLInputElement).value);
+$<HTMLButtonElement>("otp-back").onclick = showLogin;
+$<HTMLButtonElement>("otp-resend").onclick = async () => {
+  await post(otpMode === "activate" ? "resend" : "forgot", { email: otpField("email").value });
+  otpError.textContent = "If that address needs a code, a new one is on its way.";
+};
+
+otp.onsubmit = async (event) => {
+  event.preventDefault();
+  otpError.textContent = "";
+  const email = otpField("email").value;
+  const code = otpField("code").value;
+  if (otpMode === "forgot") {
+    await post("forgot", { email });
+    return showOtp("reset", email);
+  }
+  const r = otpMode === "activate" ? await post("activate", { email, code }) : await post("reset", { email, code, password: otpField("password").value });
+  if (!r.ok) {
+    otpError.textContent = r.message;
+    return;
+  }
+  if (otpMode === "activate") return enter(r.body.username);
+  otp.reset();
+  showLogin();
+  error.textContent = "Password changed. Log in with the new one.";
+};
 
 async function enter(name: string) {
   form.reset();
@@ -267,6 +336,11 @@ toggle.onclick = () => {
   registering = !registering;
   username.hidden = username.disabled = !registering;
   username.required = registering;
+  const pw = form.elements.namedItem("password") as HTMLInputElement;
+  pw.maxLength = registering ? 32 : 128; // new passwords are 8-32 characters with a mix; login stays lenient
+  pw.pattern = registering ? "(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,32}" : "";
+  pw.title = registering ? "8 to 32 characters with an uppercase letter, a lowercase letter, a number and a special character" : "";
+  pw.placeholder = registering ? "Password (8-32 characters: A-Z, a-z, 0-9, symbol)" : "Password";
   submit.textContent = registering ? "Create account" : "Log in";
   toggle.textContent = registering ? "I already have an account" : "Create an account";
   error.textContent = "";
@@ -281,8 +355,13 @@ form.onsubmit = async (event) => {
     body: JSON.stringify(Object.fromEntries(new FormData(form))),
   });
   const body = await res.json().catch(() => null);
+  if (res.ok && body.pending) return showOtp("activate", body.email);
   if (res.ok) return enter(body.username);
-  error.textContent = typeof body?.detail === "string" ? body.detail : "Check your details and try again.";
+  if (res.status === 403) {
+    await fetch("/api/resend", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: (form.elements.namedItem("email") as HTMLInputElement).value }) });
+    return showOtp("activate", (form.elements.namedItem("email") as HTMLInputElement).value);
+  }
+  error.textContent = detailText(body);
 };
 
 $<HTMLButtonElement>("logout").onclick = async () => {
@@ -292,4 +371,8 @@ $<HTMLButtonElement>("logout").onclick = async () => {
 
 api<{ username: string }>("me")
   .then((user) => enter(user.username))
-  .catch(showLogin);
+  .catch(() => {
+    showLogin();
+    const activated = new URLSearchParams(location.search).get("activated");
+    if (activated) error.textContent = activated === "1" ? "Account activated. Log in." : "That link is invalid or has expired. Log in to get a new one.";
+  });
