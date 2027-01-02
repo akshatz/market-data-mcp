@@ -139,6 +139,9 @@ function drawOne(data: Point[]) {
   graph.hidden = false;
   points = data;
   line.setAttribute("points", polylinePoints(closes, 200));
+  if (tab === "ytd" && data[0]!.date.slice(0, 4) < data.at(-1)!.date.slice(0, 4)) {
+    graphNote.textContent = `Early in the year, YTD starts from the last close of the previous year (${data[0]!.date}).`;
+  }
 }
 
 // Draws the graph for the selected period tab.

@@ -106,6 +106,13 @@ def get_price_history(symbol: str, period: str = "1mo", exchange: str = "NSE") -
 
     def fetch():
         data = _history(ticker, period)
+        if period == "ytd" and len(data) < 2:
+            # Early in the year: start from the last trading day of the previous year.
+            recent = _history(ticker, "1mo")
+            year = recent.index[-1].year
+            prior = recent[recent.index.year < year].tail(1)
+            data = recent[recent.index.year == year] if prior.empty else \
+                recent.loc[prior.index[0]:]
         rows = data[["Close", "High", "Low"]].dropna()
         return [{"date": str(d.date()), "close": round(float(c), 2),
                  "high": round(float(h), 2), "low": round(float(l), 2)}
