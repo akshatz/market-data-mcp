@@ -2,7 +2,9 @@
 
 Stock quotes, price history, news and a rule-based buy/sell/hold signal, available as an MCP server and as a small web UI. Data comes from Yahoo Finance through `yfinance`.
 
-> Not investment advice. Data may be delayed.
+> **Not investment advice.** The BUY/SELL/HOLD signal uses past prices only and has not been backtested.
+>
+> **Unofficial, possibly delayed data.** `yfinance` is an unofficial library that reads Yahoo Finance's public pages. Prices may be delayed, wrong or missing, and Yahoo can change or block access at any time. Yahoo offers its data for personal use: do not resell it or build a commercial service on it. Check important prices with your broker before you trade.
 
 ## Requirements
 
@@ -16,6 +18,28 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
+
+## Use it with Claude Code
+
+Run the server over HTTP with your own key (pick a long random one and keep it out of git):
+
+```bash
+export MCP_API_KEY="$(openssl rand -hex 32)"
+PORT=8001 python server.py --http
+```
+
+Then register it:
+
+```bash
+claude mcp add --transport http market-data http://localhost:8001/mcp \
+  --header "Authorization: Bearer $MCP_API_KEY"
+```
+
+`claude mcp list` should show `market-data` as connected. Try: "What is the latest close for INFY on NSE?"
+
+- The key is saved in `~/.claude.json`. Don't use `--scope project`: that writes it to `.mcp.json`, which is meant to be committed.
+- The server is read-only: its tools fetch prices and news and change nothing.
+- Only expose the port to your own machine. Don't put it on a public URL without HTTPS and per-user sign-in.
 
 ## Web UI
 
@@ -113,7 +137,9 @@ A total of 2 or more is **BUY**, −2 or less is **SELL**, and anything else is 
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `8000` | Port for `server.py --http` |
-| `MCP_API_KEY` | unset | If set, HTTP MCP requests need `Authorization: Bearer <key>` |
+| `MCP_API_KEY` | unset | HTTP MCP requests need `Authorization: Bearer <key>`. `server.py --http` refuses to start without it, unless `ALLOW_NO_AUTH=1` |
+| `ALLOW_NO_AUTH` | unset | Set to `1` to run `--http` without `MCP_API_KEY` (not recommended) |
+| `HOST` | `127.0.0.1` | Address for `server.py --http`. The Docker image sets `0.0.0.0` |
 | `RATE_LIMIT` | `60` | Requests per minute per IP; the total limit is five times this |
 | `MARKET_DATA_PROVIDER` | `yfinance` | Where prices come from; only `yfinance` is built in |
 | `DATABASE_URL` | none, required by the web API | Postgres connection for accounts; Docker Compose sets its own for the `web` service |
@@ -142,7 +168,7 @@ docker build -t market-data-mcp .
 docker run -p 8000:8000 -e MCP_API_KEY=your-secret market-data-mcp
 ```
 
-Without `MCP_API_KEY` the HTTP server accepts unauthenticated requests, so set it before exposing the server to a network.
+Without `MCP_API_KEY` the HTTP server refuses to start, so set it before running it (`ALLOW_NO_AUTH=1` skips the check, and then anyone who can reach the port can use the server).
 
 ## License
 
