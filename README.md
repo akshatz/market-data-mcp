@@ -137,8 +137,9 @@ A total of 2 or more is **BUY**, −2 or less is **SELL**, and anything else is 
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `8000` | Port for `server.py --http` |
-| `MCP_API_KEY` | unset | HTTP MCP requests need `Authorization: Bearer <key>`. `server.py --http` refuses to start without it, unless `ALLOW_NO_AUTH=1` |
-| `ALLOW_NO_AUTH` | unset | Set to `1` to run `--http` without `MCP_API_KEY` (not recommended) |
+| `MCP_API_KEY` | unset | HTTP MCP requests need `Authorization: Bearer <key>`. `server.py --http` refuses to start without it (or `AUTHENTIK_USERINFO_URL`), unless `ALLOW_NO_AUTH=1` |
+| `AUTHENTIK_USERINFO_URL` | unset | Also accept an Authentik access token as `Authorization: Bearer <token>`, checked against this userinfo URL (for example `https://auth.example.com/application/o/userinfo/`) and cached for a minute. Any valid token from that Authentik is accepted. If Authentik cannot be reached, requests are refused. `MCP_API_KEY` keeps working alongside it |
+| `ALLOW_NO_AUTH` | unset | Set to `1` to run `--http` without `MCP_API_KEY` or `AUTHENTIK_USERINFO_URL` (not recommended) |
 | `HOST` | `127.0.0.1` | Address for `server.py --http`. The Docker image sets `0.0.0.0` |
 | `RATE_LIMIT` | `60` | Requests per minute per IP; the total limit is five times this |
 | `MARKET_DATA_PROVIDER` | `yfinance` | Where prices come from; only `yfinance` is built in |
@@ -168,7 +169,7 @@ docker build -t market-data-mcp .
 docker run -p 8000:8000 -e MCP_API_KEY=your-secret market-data-mcp
 ```
 
-Without `MCP_API_KEY` the HTTP server refuses to start, so set it before running it (`ALLOW_NO_AUTH=1` skips the check, and then anyone who can reach the port can use the server).
+Without `MCP_API_KEY` or `AUTHENTIK_USERINFO_URL` the HTTP server refuses to start, so set it before running it (`ALLOW_NO_AUTH=1` skips the check, and then anyone who can reach the port can use the server).
 
 ## License
 
