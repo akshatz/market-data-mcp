@@ -14,6 +14,12 @@
     .plot { position: relative; }
     #tip { position: absolute; transform: translate(8px, -50%); padding: .25rem .5rem; background: #222; color: #fff; border-radius: 4px; font-size: .8rem; white-space: pre; pointer-events: none; }
     .axis { display: flex; justify-content: space-between; font-size: .8rem; }
+    #tabs { display: flex; flex-wrap: wrap; gap: .25rem; margin: .5rem 0; }
+    #tabs button { padding: .4rem .8rem; font-size: 1rem; cursor: pointer; }
+    #tabs button[aria-selected="true"] { background: #2563eb; color: #fff; font-weight: bold; }
+    #all:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+    #all figure { margin: 0; }
+    #all svg { height: 120px; }
   </style>
 </head>
 <body>
@@ -30,11 +36,9 @@
   <div id="app" hidden>
   <p><span id="who"></span> <button id="logout" type="button">Log out</button></p>
   <select id="exchange" aria-label="Exchange"></select>
-  <select id="period" aria-label="Period">
-    <option>5d</option><option selected>1mo</option><option>3mo</option><option>6mo</option><option>1y</option><option>5y</option>
-  </select>
   <input id="search" aria-label="Search stock" placeholder="Type a name or symbol" autocomplete="off" />
   <ul id="matches"></ul>
+  <div id="tabs" role="tablist" aria-label="Period"></div>
   <h2 id="quote"></h2>
   <p id="advice"></p>
   <figure id="graph" hidden>
@@ -49,6 +53,8 @@
     <div id="hover" aria-live="polite">&nbsp;</div>
     <div class="axis"><span id="start"></span><span id="end"></span></div>
   </figure>
+  <p id="graph-note" role="alert"></p>
+  <div id="all" hidden></div>
   <h3 id="refs" hidden>References</h3>
   <ul id="news"></ul>
   </div>
