@@ -61,6 +61,11 @@ function option(label: string, symbol: string) {
     selected = symbol;
     search.value = symbol;
     matches.replaceChildren();
+    void fetch("/api/selection", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ symbol, exchange: exchange.value }),
+    }).catch(() => {}); // logging must never block showing the stock
     load();
   };
   li.append(button);

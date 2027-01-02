@@ -30,6 +30,14 @@ _query("""CREATE TABLE IF NOT EXISTS users (
     logout_time TIMESTAMPTZ,
     session_hash TEXT
 )""")
+_query("""CREATE TABLE IF NOT EXISTS query_log (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users (id),
+    symbol TEXT NOT NULL,
+    exchange TEXT NOT NULL,
+    queried_at TIMESTAMPTZ NOT NULL DEFAULT now()
+)""")
+_query("CREATE INDEX IF NOT EXISTS query_log_user_time ON query_log (user_id, queried_at)")
 _query("CREATE UNIQUE INDEX IF NOT EXISTS users_username ON users (lower(username))")
 _query("CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users (lower(email))")
 
@@ -105,3 +113,16 @@ def logout(response: Response, user: dict = Depends(current_user)):
 @router.get("/me")
 def me(user: dict = Depends(current_user)):
     return {"username": user["username"]}
+
+
+class Selection(BaseModel):
+    symbol: str = Field(min_length=1, max_length=32)
+    exchange: str = Field(min_length=1, max_length=16)
+
+
+@router.post("/selection")
+def selection(body: Selection, user: dict = Depends(current_user)):
+    """Records that this user picked a stock."""
+    _query("INSERT INTO query_log (user_id, symbol, exchange) VALUES (%s, %s, %s)",
+           (user["id"], body.symbol.upper(), body.exchange))
+    return {}
