@@ -53,6 +53,15 @@ function clear() {
   advice.textContent = "";
 }
 
+// Records the pick; logging must never block showing the stock.
+function logSelection(symbol: string) {
+  void fetch("/api/selection", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ symbol, exchange: exchange.value }),
+  }).catch(() => {});
+}
+
 function option(label: string, symbol: string) {
   const li = document.createElement("li");
   const button = document.createElement("button");
@@ -61,6 +70,7 @@ function option(label: string, symbol: string) {
     selected = symbol;
     search.value = symbol;
     matches.replaceChildren();
+    logSelection(symbol);
     load();
   };
   li.append(button);
@@ -221,6 +231,7 @@ exchange.onchange = () => {
   clear();
   if (exchange.value === "DOWJONES") {
     selected = search.value = "^DJI"; // one index, so show it straight away
+    logSelection(selected);
     load();
   }
 };
