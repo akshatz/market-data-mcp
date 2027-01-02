@@ -7,14 +7,13 @@ type Bar = { time: string; close: number; high: number; low: number };
 
 // 1d is the latest trading day in 5-minute steps; the rest are daily closes.
 const PERIODS = ["1d", "5d", "1mo", "3mo", "6mo", "ytd", "1y", "5y"];
-const LABEL: Record<string, string> = { "1d": "1D", "5d": "5D", "1mo": "1M", "3mo": "3M", "6mo": "6M", ytd: "YTD", "1y": "1Y", "5y": "5Y", all: "All graphs" };
+const LABEL: Record<string, string> = { "1d": "1D", "5d": "5D", "1mo": "1M", "3mo": "3M", "6mo": "6M", ytd: "YTD", "1y": "1Y", "5y": "5Y" };
 let tab = "1d";
 
 const $ = <T extends Element>(id: string) => document.getElementById(id) as unknown as T;
 const exchange = $<HTMLSelectElement>("exchange");
 const tabs = $<HTMLDivElement>("tabs");
 const graphNote = $<HTMLParagraphElement>("graph-note");
-const allGraphs = $<HTMLDivElement>("all");
 const search = $<HTMLInputElement>("search");
 const matches = $<HTMLUListElement>("matches");
 const title = $<HTMLHeadingElement>("quote");
@@ -49,8 +48,6 @@ function clear() {
   graph.hidden = true;
   graphId++; // a graph still loading for the old stock must not appear
   graphNote.textContent = "";
-  allGraphs.replaceChildren();
-  allGraphs.hidden = true;
   points = [];
   hideHover();
   advice.textContent = "";
@@ -144,69 +141,24 @@ function drawOne(data: Point[]) {
   line.setAttribute("points", polylinePoints(closes, 200));
 }
 
-function card(period: string, data: Point[]) {
-  const figure = document.createElement("figure");
-  const caption = document.createElement("figcaption");
-  const name = document.createElement("strong");
-  name.textContent = LABEL[period]!;
-  caption.append(name);
-  if (data.length < 2) {
-    caption.append(" - not enough prices yet");
-    figure.append(caption);
-    return figure;
-  }
-  const closes = data.map((p) => p.close);
-  const change = ((closes.at(-1)! - closes[0]!) / closes[0]!) * 100;
-  caption.append(` ${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(2)}% (low ${Math.min(...closes).toFixed(2)}, high ${Math.max(...closes).toFixed(2)})`);
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 600 120");
-  svg.setAttribute("preserveAspectRatio", "none");
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `${LABEL[period]} closing price graph`);
-  const poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-  poly.setAttribute("fill", "none");
-  poly.setAttribute("stroke", "#2563eb");
-  poly.setAttribute("stroke-width", "2");
-  poly.setAttribute("vector-effect", "non-scaling-stroke");
-  poly.setAttribute("points", polylinePoints(closes, 120));
-  svg.append(poly);
-  const axis = document.createElement("div");
-  axis.className = "axis";
-  const from = document.createElement("span");
-  from.textContent = data[0]!.date;
-  const to = document.createElement("span");
-  to.textContent = data.at(-1)!.date;
-  axis.append(from, to);
-  figure.append(caption, svg, axis);
-  return figure;
-}
-
-// Draws the selected tab: one big graph, or every period's small graph under "All graphs".
+// Draws the graph for the selected period tab.
 async function drawGraphs() {
   if (!selected) return;
   const id = ++graphId;
   const params = { symbol: selected, exchange: exchange.value };
   graph.hidden = true;
-  allGraphs.hidden = true;
   graphNote.textContent = "";
   try {
-    if (tab === "all") {
-      const sets = await Promise.all(PERIODS.map((p) => fetchHistory(p, params).catch(() => [] as Point[])));
-      if (id !== graphId) return;
-      allGraphs.replaceChildren(...PERIODS.map((p, i) => card(p, sets[i]!)));
-      allGraphs.hidden = false;
-    } else {
-      const data = await fetchHistory(tab, params);
-      if (id !== graphId) return;
-      drawOne(data);
-    }
+    const data = await fetchHistory(tab, params);
+    if (id !== graphId) return;
+    drawOne(data);
   } catch (e) {
     if (id === graphId) graphNote.textContent = (e as Error).message;
   }
 }
 
 function buildTabs() {
-  tabs.replaceChildren(...[...PERIODS, "all"].map((p) => {
+  tabs.replaceChildren(...PERIODS.map((p) => {
     const button = document.createElement("button");
     button.type = "button";
     button.role = "tab";
